@@ -75,7 +75,7 @@
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
   if (!localStorage.getItem('sliders:seen')) { localStorage.setItem('sliders:seen', '1'); if (doc.slides.length === 1 && !doc.slides[0].els.some((e) => S.model.plainOf(e).trim())) S.files.newDoc(); }
   S.collab.renderBar();
-  const jm = /^#join=(.+)$/.exec(location.hash);
-  if (jm) { history.replaceState(null, '', location.pathname + location.search); S.ui.joinDialog(jm[1]); }
+  const jm = /^#(room|join)=(.+)$/.exec(location.hash);
+  if (jm) { history.replaceState(null, '', location.pathname + location.search); S.ui.joinDialog(jm[2]); }
   S.ready = true;
 })(window.S);

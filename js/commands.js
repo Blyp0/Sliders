@@ -23,8 +23,8 @@
   D('file.history', 'Version history\u2026', null, () => S.files.historyDialog());
 
   // ----- Edit -----
-  D('edit.undo', 'Undo', 'Mod+Z', () => ed.undo(), { enabled: () => ed.hi > 0 });
-  D('edit.redo', 'Redo', 'Mod+Shift+Z|Mod+Y', () => ed.redo(), { enabled: () => ed.hi < ed.hist.length - 1 });
+  D('edit.undo', 'Undo', 'Mod+Z', () => ed.undo(), { enabled: () => ed.canUndo() });
+  D('edit.redo', 'Redo', 'Mod+Shift+Z|Mod+Y', () => ed.redo(), { enabled: () => ed.canRedo() });
   D('edit.cut', 'Cut', 'Mod+X', () => ed.copySel(true), { enabled: has });
   D('edit.copy', 'Copy', 'Mod+C', () => ed.copySel(false), { enabled: has });
   D('edit.paste', 'Paste', 'Mod+V', async () => {

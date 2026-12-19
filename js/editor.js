@@ -39,6 +39,8 @@
     ed.renderAll();
     bus.emit('changed');
   };
+  ed.canUndo = () => ed.hi > 0;
+  ed.canRedo = () => ed.hi < ed.hist.length - 1;
   ed.undo = () => { S.rich.finish(); if (ed.hi > 0) { ed.hi--; ed.restore(ed.hist[ed.hi]); } };
   ed.redo = () => { S.rich.finish(); if (ed.hi < ed.hist.length - 1) { ed.hi++; ed.restore(ed.hist[ed.hi]); } };
   ed.reset = (doc, assets) => {
