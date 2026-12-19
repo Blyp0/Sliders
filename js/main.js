@@ -23,8 +23,7 @@
   $('#btn-layout').onclick = (ev) => { const p = ui.popover(ev.currentTarget, h('div', { class: 'menu' }, S.model.LAYOUTS.map(([k, l]) => h('div', { class: 'menu-item', onclick: () => { p.close(); ed.addSlide(k); } }, l)))); };
   $('#btn-present').onclick = () => ui.run('present.current');
   $('#btn-present-more').onclick = (ev) => { const p = ui.popover(ev.currentTarget, h('div', { class: 'menu' }, [['present.current'], ['present.start'], ['present.presenter']].map(([id]) => h('div', { class: 'menu-item', onclick: () => { p.close(); ui.run(id); } }, ui.cmds[id].label))), { align: 'right' }); };
-  $('#btn-palette').onclick = () => ui.palette();
-  $('#btn-theme').onclick = () => ui.setDark(!ui.dark());
+  $('#btn-notes').onclick = () => ui.run('view.notes');
   $('#btn-zoom').onclick = (ev) => { const p = ui.popover(ev.currentTarget, h('div', { class: 'menu' }, [['Fit', 'fit'], ['50%', 0.5], ['75%', 0.75], ['100%', 1], ['150%', 1.5], ['200%', 2]].map(([l, z]) => h('div', { class: 'menu-item', onclick: () => { p.close(); ed.setZoom(z); } }, l)))); };
   $('#file-open').onchange = (ev) => { const f = ev.target.files[0]; ev.target.value = ''; if (f) S.files.openFile(f); };
   $('#file-image').onchange = async (ev) => {
@@ -41,6 +40,20 @@
   };
   bus.on('sel', () => { $('#slide-pos').textContent = `Slide ${ed.cur + 1} of ${ed.doc.slides.length}`; });
   bus.on('changed', () => { $('#slide-pos').textContent = `Slide ${ed.cur + 1} of ${ed.doc.slides.length}`; });
+
+  // Declutter: format bar and side panel appear only when relevant; notes start collapsed.
+  const app = $('#app');
+  let sideOpen = false;
+  const syncChrome = () => {
+    const sel = ed.sel.length > 0 || !!ed.editing;
+    app.classList.toggle('has-sel', sel);
+    app.classList.toggle('side-open', sel || sideOpen);
+  };
+  bus.on('sel', syncChrome);
+  bus.on('toggle-side', () => { sideOpen = !sideOpen; if (sideOpen && !ed.sel.length) bus.emit('format-tab', 'slide'); syncChrome(); $('#btn-design').classList.toggle('active', sideOpen); });
+  $('.stage-col').classList.add('no-notes');
+  syncChrome();
+  new MutationObserver(() => ed.fit()).observe(app, { attributes: true, attributeFilter: ['class'] });
 
   // resizable notes
   const nh = $('#notes-handle'), notes = $('#notes');

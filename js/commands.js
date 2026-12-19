@@ -46,7 +46,7 @@
   D('view.100', 'Zoom 100%', 'Mod+1', () => ed.setZoom(1), { global: true });
   D('view.grid', 'Show grid', "Mod+'", () => { ed.grid = !ed.grid; ed.drawSel(); }, { checked: () => ed.grid });
   D('view.snap', 'Snap to guides', null, () => { ed.snap = !ed.snap; }, { checked: () => ed.snap });
-  D('view.notes', 'Speaker notes', null, () => { $('.stage-col').classList.toggle('no-notes'); ed.fit(); }, { checked: () => !$('.stage-col').classList.contains('no-notes') });
+  D('view.notes', 'Speaker notes', null, () => { $('.stage-col').classList.toggle('no-notes'); $('#btn-notes').classList.toggle('active', !$('.stage-col').classList.contains('no-notes')); ed.fit(); }, { checked: () => !$('.stage-col').classList.contains('no-notes') });
   D('view.dark', 'Dark interface', null, () => ui.setDark(!ui.dark()), { checked: () => ui.dark() });
   ui.dark = () => document.documentElement.dataset.ui === 'dark' || (!document.documentElement.dataset.ui && matchMedia('(prefers-color-scheme: dark)').matches);
   ui.setDark = (on) => { document.documentElement.dataset.ui = on ? 'dark' : 'light'; try { localStorage.setItem('sliders:ui', on ? 'dark' : 'light'); } catch {} };

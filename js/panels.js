@@ -47,7 +47,7 @@
     tb.append(cmdBtn('undo', 'edit.undo'), cmdBtn('redo', 'edit.redo'), sep(),
       h('button', { id: 'btn-zoom2', class: 'zoombtn', title: 'Zoom', onclick: (ev) => { const p = ui.popover(ev.currentTarget, h('div', { class: 'menu' }, [['Fit', 'fit'], ['50%', 0.5], ['75%', 0.75], ['100%', 1], ['150%', 1.5], ['200%', 2]].map(([l, z]) => h('div', { class: 'menu-item', onclick: () => { p.close(); ed.setZoom(z); } }, l)))); } }, h('span', { id: 'zoom-label' }, '100%'), ' \u25BE'), sep(),
       btn('cursor', 'Select', () => ed.setTool(null), { cls: 'tool-select' }), toolBtn('text', 'Text box (T)', { type: 'text' }), shapeBtn, lineBtn, imgBtn, tblBtn, chartBtn, btn('emoji', 'Emoji', () => ui.run('insert.emoji')), sep(),
-      h('button', { class: 'tb-text', title: 'Find and replace', onclick: () => ui.run('edit.find') }, 'Find'), h('button', { class: 'tb-text', onclick: () => ui.run('arr.group'), title: 'Group (Ctrl+G)' }, 'Group'));
+      h('span', { class: 'spacer' }), h('button', { class: 'tb-text', id: 'btn-design', title: 'Theme, layout, background, transitions', onclick: () => bus.emit('toggle-side') }, 'Design'));
     bus.on('tool', () => { $$('[data-tool]', tb).forEach((b) => b.classList.toggle('active', !!ed.tool && ed.tool.type === b.dataset.tool)); $('.tool-select', tb).classList.toggle('active', !ed.tool); });
     bus.on('history', () => { $$('[data-cmd]', tb).forEach((b) => (b.disabled = !!(ui.cmds[b.dataset.cmd].enabled && !ui.cmds[b.dataset.cmd].enabled()))); });
   }
@@ -117,7 +117,8 @@
   // ---------- sidebar ----------
   let tab = 'slide', userTab = false, updaters = [];
   const TABS = [['format', 'Format'], ['slide', 'Slide'], ['animate', 'Animate']];
-  const sec = (title, ...kids) => h('section', { class: 'sec' }, h('h4', {}, title), kids);
+  const OPEN = ['Size & position', 'Fill & line', 'Image', 'Table', 'Chart', 'Line', 'Layout', 'Selected object', 'Animation order'];
+  const sec = (title, ...kids) => h('details', { class: 'sec', open: OPEN.includes(title) }, h('summary', {}, title), h('div', { class: 'sec-body' }, kids));
   const live = (fn) => ed.mutate(fn, { commit: false });
   const done = () => { ed.commit(); };
   const track = (fn) => { updaters.push(fn); fn(); };
