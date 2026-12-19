@@ -198,8 +198,13 @@ body.presenter-window button { background: #1b1f2a; color: #e8eaf1; border-color
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
 /* ---- Declutter ---- */
-#app:not(.has-sel) .fmtbar { display: none; }
 #app:not(.side-open) .side { display: none; }
+.fmtbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .fmtbar::-webkit-scrollbar { display: none; } .fmtbar > * { flex: none; }
+.topbar, .menubar { flex-wrap: nowrap; white-space: nowrap; } .topbar > * { flex: none; } .topbar .titlecol { flex: 1 1 auto; min-width: 0; }
+.title-input { width: min(280px, 100%); text-overflow: ellipsis; } .brand, .save-state, .split button { white-space: nowrap; }
+.collab-bar { margin-left: auto; }
+@media (max-width: 1000px) { .save-state { display: none; } .brand { font-size: 0; } .brand::before { content: '\25B6'; font-size: 15px; } }
+@media (max-width: 1199px) { .main { position: relative; } .side { position: absolute; right: 0; top: 0; bottom: 0; z-index: 20; box-shadow: -8px 0 24px rgba(0,0,0,.25); } }
 .spacer { flex: 1; }
 #btn-design.active, #btn-notes.active { color: var(--accent); }
 .topbar { padding-bottom: 2px; }

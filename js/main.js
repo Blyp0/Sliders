@@ -41,19 +41,20 @@
   bus.on('sel', () => { $('#slide-pos').textContent = `Slide ${ed.cur + 1} of ${ed.doc.slides.length}`; });
   bus.on('changed', () => { $('#slide-pos').textContent = `Slide ${ed.cur + 1} of ${ed.doc.slides.length}`; });
 
-  // Declutter: format bar and side panel appear only when relevant; notes start collapsed.
-  const app = $('#app');
-  let sideOpen = false;
-  const syncChrome = () => {
-    const sel = ed.sel.length > 0 || !!ed.editing;
-    app.classList.toggle('has-sel', sel);
-    app.classList.toggle('side-open', sel || sideOpen);
-  };
-  bus.on('sel', syncChrome);
-  bus.on('toggle-side', () => { sideOpen = !sideOpen; if (sideOpen && !ed.sel.length) bus.emit('format-tab', 'slide'); syncChrome(); $('#btn-design').classList.toggle('active', sideOpen); });
+  // Layout is stable: format bar always occupies its row; the side panel is docked on wide screens
+  // (no canvas jump when selecting) and a toggleable overlay on narrow ones.
+  const app = $('#app'), wide = matchMedia('(min-width: 1200px)');
+  let sideOpen = wide.matches, hadSel = false;
+  const syncSide = () => { app.classList.toggle('side-open', sideOpen); $('#btn-design').classList.toggle('active', sideOpen); ed.fit(); };
+  bus.on('sel', () => {
+    const sel = ed.sel.length > 0;
+    if (sel !== hadSel) { hadSel = sel; bus.emit('format-tab', sel ? 'format' : 'slide'); }
+  });
+  bus.on('toggle-side', () => { sideOpen = !sideOpen; syncSide(); });
+  wide.addEventListener('change', () => { sideOpen = wide.matches; syncSide(); });
   $('.stage-col').classList.add('no-notes');
-  syncChrome();
-  new MutationObserver(() => ed.fit()).observe(app, { attributes: true, attributeFilter: ['class'] });
+  syncSide();
+  bus.emit('history');
 
   // resizable notes
   const nh = $('#notes-handle'), notes = $('#notes');

@@ -1,5 +1,5 @@
 // Offline cache for the app shell (cache-first, update in background).
-const CACHE = 'sliders-v2-4';
+const CACHE = 'sliders-v2-5';
 const SHELL = ['./', 'index.html', 'styles.css', 'manifest.webmanifest', 'icon.svg', ...['util', 'shapes', 'model', 'charts', 'render', 'rendercss', 'editor', 'richtext', 'zip', 'pptx', 'pptx-import', 'present', 'files', 'sample', 'templates', 'ui', 'collab', 'collab-ui', 'commands', 'panels', 'main'].map((n) => `js/${n}.js`)];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });

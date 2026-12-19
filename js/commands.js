@@ -66,7 +66,7 @@
   for (const [r, c] of [[2, 2], [3, 3], [4, 3], [5, 4], [6, 5]]) D(`insert.table.${r}x${c}`, `${r} \u00D7 ${c} table`, null, () => ed.insertTable(r, c), { cat: 'insert' });
   for (const k of ['column', 'bar', 'line', 'area', 'pie', 'donut', 'scatter']) D('insert.chart.' + k, k[0].toUpperCase() + k.slice(1) + ' chart', null, () => { ed.insertChart(k); }, { cat: 'insert' });
   D('insert.emoji', 'Emoji\u2026', null, () => ui.emojiDialog(), { cat: 'insert' });
-  D('insert.link', 'Link\u2026', 'Mod+K', () => {
+  D('insert.link', 'Link\u2026', 'Mod+Shift+K', () => {
     const e = el1();
     ui.prompt('Insert link', 'Web address', 'https://', (u) => { u = u.trim(); if (u && !/^(https?:|mailto:)/i.test(u)) u = 'https://' + u; S.rich.apply('link', u || null); });
   }, { global: true, enabled: () => ui.texty() || ed.editing });
@@ -188,7 +188,7 @@
     const d = ui.dialog({ title: issues.length + ' accessibility issue' + (issues.length === 1 ? '' : 's'), body, wide: true });
   });
 
-  D('tools.palette', 'Command palette', 'Mod+K|Mod+Shift+P', () => ui.palette(), { global: true });
+  D('tools.palette', 'Command palette', 'Mod+K|Mod+Shift+P', () => ui.palette(), { global: true, enabled: () => true });
   D('tools.outline', 'Create slides from outline\u2026', null, () => ui.outlineDialog());
   D('tools.wordcount', 'Word count', null, () => {
     let w = 0, c = 0;
