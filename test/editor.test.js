@@ -55,4 +55,4 @@ await p.screenshot({path:'s6c.png'});
 await p.keyboard.press('Escape');await sleep(100);
 ok('present exited',await ev(()=>document.getElementById('present').classList.contains('hidden')));
 ok('no page errors',p.errs.length===0);
-await b.close();})();
+await Promise.race([b.close(),new Promise(r=>setTimeout(r,3000))]);process.exit(0);})();

@@ -73,6 +73,7 @@
     stage.replaceChildren(node, overlay);
     ed.postFit(s.els);
     ed.drawSel();
+    bus.emit('drawn');
   };
   ed.refreshEl = function (e) {
     const old = ed.nodeOf(e.id);
@@ -121,6 +122,10 @@
     bus.emit('sel');
     bus.emit('history');
   };
+
+  ed.isBusy = () => !!gesture || !!ed.editing || !!(S.cells && S.cells.active);
+  ed.stageEl = () => stage;
+  ed.toSlide = (ev) => toSlide(ev);
 
   ed.fit = function () {
     const r = wrap.getBoundingClientRect();

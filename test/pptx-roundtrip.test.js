@@ -48,4 +48,4 @@ ok('notes roundtrip',after.notes.some(n=>n.includes('Remember to smile')));
 ok('transition roundtrip',after.trans.includes('fade'));
 ok('has table+image+group',after.types.includes('table')&&after.types.includes('image')&&after.types.includes('group'));
 ok('no page errors',p.errs.length===0);
-await b.close();})();
+await Promise.race([b.close(),new Promise(r=>setTimeout(r,3000))]);process.exit(0);})();

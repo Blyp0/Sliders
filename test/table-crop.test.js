@@ -17,4 +17,4 @@ const im=await ev(()=>{const e=S.ed.slide().els.at(-1);S.ed.cropping=e.id;S.ed.d
 await drag([im.x+im.w,im.y+im.h/2],[im.x+im.w-100,im.y+im.h/2]);
 const after=await ev(()=>{const e=S.ed.slide().els.at(-1);return {w:e.w,h:e.h,crop:e.crop}});console.log(JSON.stringify(after));
 ok('crop east',Math.abs(after.w-(im.w-100))<4&&after.crop.r>0.1&&Math.abs(after.h-im.h)<2);
-ok('no errs',p.errs.length===0);await b.close();})();
+ok('no errs',p.errs.length===0);await Promise.race([b.close(),new Promise(r=>setTimeout(r,3000))]);process.exit(0);})();

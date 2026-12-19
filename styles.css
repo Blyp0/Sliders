@@ -228,3 +228,17 @@ details.sec > .sec-body { padding-bottom: 12px; display: grid; gap: 8px; }
 .tpl span { font-weight: 600; padding: 0 2px; }
 .sel-box.cropping { outline: 2px solid #111; outline-offset: -2px; }
 .sel-box.cropping .handle { background: #111; border-color: #fff; border-radius: 1px; }
+
+/* collaboration */
+.collab-bar { display: inline-flex; margin-right: 8px; }
+.share-btn { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
+.share-btn.live { border-color: #2f9e44; }
+.avatar { width: 22px; height: 22px; border-radius: 50%; color: #fff; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; border: 2px solid var(--panel); margin-left: -6px; }
+.share-btn .avatar:first-child { margin-left: 0; }
+.people { display: grid; gap: 6px; margin: 8px 0; } .person { display: flex; align-items: center; gap: 8px; } .person .avatar { margin: 0; }
+textarea.code { width: 100%; font-family: ui-monospace, Menlo, monospace; font-size: 11px; word-break: break-all; }
+.collab-step { display: grid; gap: 8px; margin-top: 10px; }
+.presence { position: absolute; inset: 0; pointer-events: none; z-index: 30; }
+.peer-cursor { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.peer-cursor i { display: block; width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 14px solid var(--c); transform: rotate(-30deg); }
+.peer-cursor span { position: absolute; left: 12px; top: 12px; background: var(--c); color: #fff; font: 600 11px system-ui, sans-serif; padding: 2px 6px; border-radius: 8px; white-space: nowrap; }

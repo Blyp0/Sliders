@@ -175,7 +175,7 @@
     if (!TYPES.includes(type) || (type === 'group' && depth > 4)) return null;
     const e = mk(d, type);
     Object.assign(e, {
-      id: uid(), x: num(o.x, 100), y: num(o.y, 100), w: Math.max(type === 'line' ? 1 : 1, num(o.w, e.w)), h: Math.max(0, num(o.h, e.h)), rot: num(o.rot, 0),
+      id: ident(o.id), x: num(o.x, 100), y: num(o.y, 100), w: Math.max(type === 'line' ? 1 : 1, num(o.w, e.w)), h: Math.max(0, num(o.h, e.h)), rot: num(o.rot, 0),
       fx: !!o.fx, fy: !!o.fy, lock: !!o.lock, name: str(o.name, '', 100), alt: str(o.alt, '', 500), op: clamp(num(o.op, 1), 0.02, 1),
       shadow: shadowOf(o.shadow), anim: animOf(o.anim),
     });
@@ -243,14 +243,20 @@
   }
 
   // raw = { format, version, doc, assets }  ->  { doc, assets }   (throws on garbage)
-  function normalize(raw) {
+  let KEEP = false;
+  const ident = (v) => (KEEP && typeof v === 'string' && /^[\w-]{3,40}$/.test(v) ? v : uid());
+  function normalize(raw, opts) {
+    KEEP = !!(opts && opts.keepIds);
+    try { return normalizeInner(raw); } finally { KEEP = false; }
+  }
+  function normalizeInner(raw) {
     const rd = raw && raw.doc;
     if (!rd || !Array.isArray(rd.slides) || !rd.slides.length) throw new Error('Not a Sliders file');
     const src = raw.assets && typeof raw.assets === 'object' ? raw.assets : {};
     const map = {}, keep = {};
     const assetOf = (old) => {
       if (typeof old !== 'string' || !(old in src) || !/^data:image\/(png|jpeg|gif|webp|svg\+xml);base64,/.test(src[old])) return null;
-      if (!map[old]) { map[old] = uid(); keep[map[old]] = src[old]; }
+      if (!map[old]) { map[old] = KEEP ? old : uid(); keep[map[old]] = src[old]; }
       return map[old];
     };
     const ct = rd.theme === 'Custom' && rd.ct && hexOk(rd.ct.bg) && hexOk(rd.ct.text) && Array.isArray(rd.ct.acc) && rd.ct.acc.length >= 6 && rd.ct.acc.every(hexOk)
@@ -264,7 +270,7 @@
       if (bg.img) { const a = assetOf(bg.img); if (a) nb.img = a; }
       const tr = s.trans || {};
       return {
-        id: uid(), bg: nb, notes: str(s.notes, ''), hidden: !!s.hidden, layout: s.layout ? str(s.layout, '', 12) : undefined,
+        id: ident(s.id), bg: nb, notes: str(s.notes, ''), hidden: !!s.hidden, layout: s.layout ? str(s.layout, '', 12) : undefined,
         trans: { k: oneOf(tr.k, ['none', 'fade', 'push', 'wipe', 'zoom', 'flip', 'cube'], 'none'), d: clamp(num(tr.d, 500), 100, 3000) },
         els: (Array.isArray(s.els) ? s.els : []).slice(0, 2000).map((e) => normEl(e, d, assetOf)).filter(Boolean),
       };
@@ -276,5 +282,13 @@
   const walk = (els, fn) => els.forEach((e) => { fn(e); if (e.kids) walk(e.kids, fn); });
   const remapIds = (e) => { e.id = uid(); if (e.kids) e.kids.forEach(remapIds); return e; };
 
-  S.model = { W, H, FONTS, THEMES, LAYOUTS, themeOf, palette, mk, mkPara, mkRun, fromPlain, toPlain, plainOf, ts, newSlide, newDoc, layoutEls, applyLayout, normalize, walk, remapIds };
+  // Validators for data arriving from collaborators (ids are preserved so edits can be matched up).
+  const keepOpts = { keepIds: true };
+  const metaOf = (d) => ({ title: d.title, theme: d.theme, ...(d.ct ? { ct: d.ct } : {}), footer: d.footer });
+  function sanitizeSlide(slide, d, assets) { return normalize({ doc: { ...metaOf(d), slides: [slide] }, assets }, keepOpts).doc.slides[0]; }
+  function sanitizeEl(el, d, assets) { const t = sanitizeSlide({ id: 'x00', els: [el] }, d, assets); return t.els[0] || null; }
+  function sanitizeMeta(rd) { const n = normalize({ doc: { ...rd, slides: [{}] }, assets: {} }, keepOpts).doc; delete n.slides; return n; }
+  function sanitizeDoc(raw) { return normalize(raw, keepOpts); }
+
+  S.model = { sanitizeSlide, sanitizeEl, sanitizeMeta, sanitizeDoc, W, H, FONTS, THEMES, LAYOUTS, themeOf, palette, mk, mkPara, mkRun, fromPlain, toPlain, plainOf, ts, newSlide, newDoc, layoutEls, applyLayout, normalize, walk, remapIds };
 })(window.S);

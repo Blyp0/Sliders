@@ -18,6 +18,12 @@ A free, open-source presentation editor that runs entirely in your browser. No a
 - Undo/redo with deep history, autosave, version history, saved presentations library
 - Multi-select slides, drag to reorder, hide slides, find and replace, outline-to-slides, command palette (Ctrl/⌘ K), full keyboard shortcuts, accessibility checker
 
+**Collaboration (no server)**
+- Share > Invite someone: copy a link or short code to your collaborator, paste their reply code back, and you are editing the same deck live over a direct WebRTC connection
+- Several people at once (the host relays between guests), live cursors with names, per-object last-writer-wins merging, images included
+- Everything received from a peer is validated before it touches your document
+- Across the internet it asks a public STUN server for your network address (slides never pass through it; switchable off for same-network sessions). Strict corporate NATs may need a TURN relay, which is not included.
+
 **Presenting**
 - Slide transitions (fade, push, wipe, zoom, flip, cube) and object animations (fade, fly, zoom, wipe, spin, bounce, pulse, exit effects)
 - Fullscreen playback, laser pointer (L), pen (D), blank/white screen (B/W), jump to slide by number
@@ -38,7 +44,7 @@ npm test
 ## Known limits
 
 - PPTX export rasterises charts and applies animations only in Sliders (not exported); freeform shapes and SmartArt are not imported
-- No real-time collaboration; no merged table cells
+- Collaboration needs the host to stay online; undo in a shared session can also undo remote changes made since your last edit; no merged table cells
 - Fonts are limited to what your system has
 
 MIT licensed.

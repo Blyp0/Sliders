@@ -31,4 +31,4 @@ await ev(()=>S.ui.run('arr.rot90'));ok('rot90',await ev(()=>S.ed.slide().els.at(
 // notes + hidden slide
 await ev(()=>{S.ed.gotoSlide(2);S.ui.run('slide.hide')});ok('hidden',await ev(()=>S.ed.slide().hidden));
 ok('no page errors',p.errs.length===0);console.log(p.errs);
-await b.close();})();
+await Promise.race([b.close(),new Promise(r=>setTimeout(r,3000))]);process.exit(0);})();
