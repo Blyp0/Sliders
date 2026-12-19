@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sliders</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">Sliders</div>
+    <input id="title" class="title-input" value="Untitled presentation" spellcheck="false" aria-label="Presentation title">
+    <div class="spacer"></div>
+    <button id="btn-new" title="New presentation">New</button>
+    <button id="btn-open" title="Open file (Ctrl+O)">Open</button>
+    <button id="btn-save" title="Save to file (Ctrl+S)">Save</button>
+    <button id="btn-pptx" title="Export as PowerPoint">Export .pptx</button>
+    <button id="btn-pdf" title="Export as PDF via print dialog">Export PDF</button>
+    <button id="btn-present" class="primary" title="Present (F5)">Present</button>
+  </header>
+
+  <div class="toolbar">
+    <button data-add="text" title="Text box">Text</button>
+    <button data-add="rect" title="Rectangle">Rectangle</button>
+    <button data-add="round" title="Rounded rectangle">Rounded</button>
+    <button data-add="ellipse" title="Ellipse">Ellipse</button>
+    <button data-add="triangle" title="Triangle">Triangle</button>
+    <button data-add="arrow" title="Arrow">Arrow</button>
+    <button data-add="line" title="Line">Line</button>
+    <button id="btn-image" title="Insert image (or paste / drop one)">Image</button>
+    <span class="sep"></span>
+    <button id="btn-undo" title="Undo (Ctrl+Z)">Undo</button>
+    <button id="btn-redo" title="Redo (Ctrl+Shift+Z)">Redo</button>
+  </div>
+
+  <div class="main">
+    <aside class="slides-panel" id="slides-panel">
+      <div class="slides-head">
+        <select id="layout-select" title="Layout for new slide">
+          <option value="content">Title + content</option>
+          <option value="title">Title</option>
+          <option value="section">Section</option>
+          <option value="blank">Blank</option>
+        </select>
+        <button id="btn-add-slide" title="Add slide">+ Slide</button>
+      </div>
+      <div id="slide-list" class="slide-list"></div>
+    </aside>
+
+    <section class="stage-col">
+      <div id="stage-wrap" class="stage-wrap"><div id="stage-scaler" class="stage-scaler"><div id="stage" class="stage"></div></div></div>
+      <textarea id="notes" class="notes" placeholder="Speaker notes"></textarea>
+    </section>
+
+    <aside class="props" id="props">
+      <div class="group" id="g-slide">
+        <h3>Slide</h3>
+        <label>Background <input type="color" id="p-bg"></label>
+        <label>Theme
+          <select id="p-theme"></select>
+        </label>
+        <button id="btn-apply-theme" title="Set every slide background to the theme background">Apply theme to all</button>
+      </div>
+
+      <div class="group hidden" id="g-text">
+        <h3>Text</h3>
+        <label>Font <select id="p-ff"></select></label>
+        <div class="row">
+          <label>Size <input type="number" id="p-fs" min="6" max="400" step="1"></label>
+          <label>Color <input type="color" id="p-color"></label>
+        </div>
+        <div class="row btns">
+          <button id="p-b" title="Bold (Ctrl+B)"><b>B</b></button>
+          <button id="p-i" title="Italic (Ctrl+I)"><i>I</i></button>
+          <button id="p-u" title="Underline (Ctrl+U)"><u>U</u></button>
+          <span class="sep"></span>
+          <button data-al="left" title="Align left">L</button>
+          <button data-al="center" title="Align center">C</button>
+          <button data-al="right" title="Align right">R</button>
+          <span class="sep"></span>
+          <button data-va="top" title="Top">T</button>
+          <button data-va="middle" title="Middle">M</button>
+          <button data-va="bottom" title="Bottom">B</button>
+        </div>
+      </div>
+
+      <div class="group hidden" id="g-shape">
+        <h3>Appearance</h3>
+        <div class="row">
+          <label>Fill <input type="color" id="p-fill"></label>
+          <label class="inline"><input type="checkbox" id="p-nofill"> none</label>
+        </div>
+        <div class="row">
+          <label>Border <input type="color" id="p-stroke"></label>
+          <label>Width <input type="number" id="p-sw" min="0" max="50" step="1"></label>
+        </div>
+        <label>Opacity <input type="range" id="p-op" min="0.05" max="1" step="0.05"></label>
+      </div>
+
+      <div class="group hidden" id="g-geo">
+        <h3>Position</h3>
+        <div class="grid5">
+          <label>X <input type="number" id="p-x" step="1"></label>
+          <label>Y <input type="number" id="p-y" step="1"></label>
+          <label>W <input type="number" id="p-w" step="1" min="1"></label>
+          <label>H <input type="number" id="p-h" step="1" min="1"></label>
+          <label>Rot <input type="number" id="p-rot" step="1"></label>
+        </div>
+      </div>
+
+      <div class="group hidden" id="g-arrange">
+        <h3>Arrange</h3>
+        <div class="row btns wrap">
+          <button data-z="front">To front</button>
+          <button data-z="fwd">Forward</button>
+          <button data-z="back">Backward</button>
+          <button data-z="bottom">To back</button>
+        </div>
+        <div class="row btns wrap">
+          <button data-aln="l">Left</button>
+          <button data-aln="ch">Center</button>
+          <button data-aln="r">Right</button>
+          <button data-aln="t">Top</button>
+          <button data-aln="cv">Middle</button>
+          <button data-aln="b">Bottom</button>
+        </div>
+        <div class="row btns">
+          <button id="p-dup">Duplicate</button>
+          <button id="p-del" class="danger">Delete</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div id="present" class="present hidden" tabindex="-1"><div id="present-slide" class="present-slide"></div><div id="present-count" class="present-count"></div></div>
+<div id="print-root"></div>
+<div id="toast" class="toast hidden" role="status"></div>
+<input type="file" id="file-open" accept=".json,.sliders,application/json" hidden>
+<input type="file" id="file-image" accept="image/*" hidden>
+
+<script src="js/zip.js"></script>
+<script src="js/pptx.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
