@@ -4,6 +4,10 @@ A free, open-source presentation editor that runs entirely in your browser. No a
 
 **Use it:** open `index.html` (or `npm run serve` and visit http://localhost:8080). Installable as an app from Chrome/Edge/Safari.
 
+## For Claude and scripts
+
+Describe a deck as JSON and build it headlessly: `node bin/sliders.js build deck.json -o deck.pptx`. Includes auto-fit, a linter (overflow, off-slide, contrast, overlap, alt text), PNG contact sheets for visual checking, and an outline command. See [docs/SPEC.md](docs/SPEC.md) and `examples/demo.json`.
+
 ## What's in it
 
 **Editing**

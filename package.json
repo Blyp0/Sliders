@@ -4,9 +4,10 @@
   "description": "Free, open-source, offline-capable presentation editor",
   "license": "MIT",
   "private": true,
+  "bin": { "sliders": "bin/sliders.js" },
   "scripts": {
     "serve": "python3 -m http.server 8080",
-    "test": "node test/editor.test.js && node test/export.test.js && node test/pptx-roundtrip.test.js && node test/table-crop.test.js && node test/collab.test.js"
+    "test": "node test/editor.test.js && node test/export.test.js && node test/pptx-roundtrip.test.js && node test/table-crop.test.js && node test/collab.test.js && node test/spec.test.js"
   },
   "devDependencies": { "puppeteer-core": "^24.0.0" }
 }

@@ -15,6 +15,7 @@
 
   const payload = () => ({ doc: ed.doc, assets: ed.assets });
   F.usedAssets = () => { const out = {}; for (const s of ed.doc.slides) { M.walk(s.els, (e) => { if (e.asset && ed.assets[e.asset]) out[e.asset] = ed.assets[e.asset]; }); if (s.bg.img && ed.assets[s.bg.img]) out[s.bg.img] = ed.assets[s.bg.img]; } return out; };
+  F.serialize = () => serialize();
   const serialize = () => JSON.stringify({ format: 'sliders', version: 2, doc: ed.doc, assets: F.usedAssets() });
 
   let timer = 0, lastVersion = 0;
@@ -114,21 +115,24 @@
   };
 
   // ---------- PPTX ----------
+  F.pptxBytes = async function () {
+    S.rich.finish();
+    const raster = {}, used = F.usedAssets();
+    for (const [id, url] of Object.entries(used)) if (!/^data:image\/(png|jpeg|gif);/.test(url)) { const img = await loadImg(url); const c = document.createElement('canvas'); c.width = img.naturalWidth || 800; c.height = img.naturalHeight || 600; c.getContext('2d').drawImage(img, 0, 0); raster[id] = c.toDataURL('image/png'); }
+    for (const s of ed.doc.slides) {
+      const charts = []; M.walk(s.els, (e) => e.type === 'chart' && charts.push(e));
+      for (const e of charts) {
+        const node = S.charts.render(e, ed.doc);
+        node.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+        raster[e.id] = await svgToPng(new XMLSerializer().serializeToString(node), e.w, e.h, 2);
+      }
+    }
+    return S.Pptx.buildPptx({ title: ed.doc.title, slides: ed.doc.slides, footer: ed.doc.footer, themeObj: M.themeOf(ed.doc) }, used, raster);
+  };
   F.exportPptx = async function () {
     try {
-      S.rich.finish();
       toast('Building PowerPoint file\u2026', 8000);
-      const raster = {}, used = F.usedAssets();
-      for (const [id, url] of Object.entries(used)) if (!/^data:image\/(png|jpeg|gif);/.test(url)) { const img = await loadImg(url); const c = document.createElement('canvas'); c.width = img.naturalWidth || 800; c.height = img.naturalHeight || 600; c.getContext('2d').drawImage(img, 0, 0); raster[id] = c.toDataURL('image/png'); }
-      for (const s of ed.doc.slides) {
-        const charts = []; M.walk(s.els, (e) => e.type === 'chart' && charts.push(e));
-        for (const e of charts) {
-          const node = S.charts.render(e, ed.doc);
-          node.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-          raster[e.id] = await svgToPng(new XMLSerializer().serializeToString(node), e.w, e.h, 2);
-        }
-      }
-      const bytes = S.Pptx.buildPptx({ title: ed.doc.title, slides: ed.doc.slides, footer: ed.doc.footer, themeObj: M.themeOf(ed.doc) }, used, raster);
+      const bytes = await F.pptxBytes();
       download(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }), fileName('.pptx'));
       toast('Exported ' + fileName('.pptx'), 2500);
     } catch (err) { console.error(err); toast('PPTX export failed: ' + err.message, 6000); }
@@ -145,7 +149,7 @@
   };
 
   // ---------- HTML ----------
-  F.exportHtml = function () {
+  F.htmlString = function () {
     S.rich.finish();
     const slides = ed.doc.slides.filter((s) => !s.hidden).map((s) => {
       const i = ed.doc.slides.indexOf(s);
@@ -154,8 +158,9 @@
     const data = serialize().replace(/<\//g, '<\\/');
     const player = `(function(){var s=[].slice.call(document.querySelectorAll('.s')),i=0,W=960,H=540;function fit(){var k=Math.min(innerWidth/W,innerHeight/H);document.documentElement.style.setProperty('--k',k)}function go(n){i=Math.max(0,Math.min(s.length-1,n));s.forEach(function(e,j){e.className='s'+(j===i?' on':'')});location.hash=i+1;document.getElementById('c').textContent=(i+1)+' / '+s.length}addEventListener('resize',fit);addEventListener('keydown',function(e){var k=e.key;if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].indexOf(k)>=0)go(i+1);else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].indexOf(k)>=0)go(i-1);else if(k==='Home')go(0);else if(k==='End')go(s.length-1);else if(k==='f'||k==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}else return;e.preventDefault()});document.addEventListener('click',function(e){if(e.target.closest('a'))return;go(e.clientX<innerWidth/4?i-1:i+1)});var x0=null;addEventListener('touchstart',function(e){x0=e.touches[0].clientX});addEventListener('touchend',function(e){if(x0==null)return;var d=e.changedTouches[0].clientX-x0;if(Math.abs(d)>40)go(d<0?i+1:i-1);x0=null});fit();go((parseInt(location.hash.slice(1),10)||1)-1)})();`;
     const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${S.esc(ed.doc.title)}</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}.s{display:none;position:absolute;left:50%;top:50%;width:960px;height:540px;transform:translate(-50%,-50%) scale(var(--k,1));transform-origin:50% 50%}.s.on{display:block}#c{position:fixed;right:12px;bottom:8px;color:#fff;opacity:.5;font:12px sans-serif}${S.render.css}</style></head><body>${slides}<div id="c"></div><script type="application/json" id="sliders-doc">${data}</script><script>${player}</script></body></html>`;
-    download(new Blob([html], { type: 'text/html' }), fileName('.html'));
+    return html;
   };
+  F.exportHtml = () => download(new Blob([F.htmlString()], { type: 'text/html' }), fileName('.html'));
 
   // ---------- Markdown ----------
   F.exportMarkdown = function () {

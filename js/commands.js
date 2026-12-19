@@ -188,6 +188,11 @@
     const d = ui.dialog({ title: issues.length + ' accessibility issue' + (issues.length === 1 ? '' : 's'), body, wide: true });
   });
 
+  D('tools.spec', 'Build from JSON spec\u2026', null, () => {
+    const ta = h('textarea', { rows: 14, class: 'code', style: 'width:100%', placeholder: '{ "title": "My deck", "slides": [ { "title": "Hello", "body": "- one\\n- two" } ] }' });
+    const out = h('pre', { class: 'muted', style: 'white-space:pre-wrap;max-height:120px;overflow:auto' });
+    const d = ui.dialog({ title: 'Build from JSON spec', wide: true, body: [h('p', { class: 'muted' }, 'Replaces the open presentation. See docs/SPEC.md for the format.'), ta, out], buttons: [['Cancel'], ['Build', () => { S.spec.open(JSON.parse(ta.value)).then((r) => { toast('Built ' + r.doc.slides.length + ' slides', 2500); d.close(); }, (e) => { out.textContent = e.message; }); return false; }, true]] });
+  });
   D('tools.palette', 'Command palette', 'Mod+K|Mod+Shift+P', () => ui.palette(), { global: true, enabled: () => true });
   D('tools.outline', 'Create slides from outline\u2026', null, () => ui.outlineDialog());
   D('tools.wordcount', 'Word count', null, () => {

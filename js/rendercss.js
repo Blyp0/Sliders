@@ -12,6 +12,7 @@
 .el .p[data-bu]{padding-left:calc(1.3em + var(--lv,0) * 1.5em)}
 .el .p[data-lv]:not([data-bu]){padding-left:calc(var(--lv,0) * 1.5em)}
 .el .p[data-bu=dot]::before{content:"\\2022";position:absolute;left:calc(var(--lv,0) * 1.5em)}
+.el .p:has(>br:only-child)::before{display:none}
 .el .p[data-bu=num]{counter-increment:n}
 .el .p[data-bu=num]::before{content:counter(n) ".";position:absolute;left:calc(var(--lv,0) * 1.5em)}
 .el .txt>.p[data-bu=num]:first-child,.el .txt>.p:not([data-bu=num])+.p[data-bu=num]{counter-reset:n}
