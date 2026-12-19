@@ -127,6 +127,7 @@
     ed.editing = id;
     ed.drawSel();
     n.classList.add('editing');
+    t.classList.remove('empty');
     t.contentEditable = 'true';
     t.spellcheck = true;
     t.focus();

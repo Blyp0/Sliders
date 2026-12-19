@@ -214,3 +214,17 @@ details.sec[open] > summary::after { transform: rotate(90deg); }
 details.sec > .sec-body { padding-bottom: 12px; display: grid; gap: 8px; }
 .tabs { position: sticky; top: 0; background: var(--panel); z-index: 1; }
 .thumb-flag { display: none; }
+
+/* ghost prompts for empty placeholders (editor + thumbnails only; never in present/export) */
+#stage .txt.empty::before { content: attr(data-prompt); position: absolute; left: 0; top: 0; padding: inherit; color: inherit; opacity: .38; pointer-events: none; white-space: nowrap; }
+#stage .txt.empty .p::before { display: none; }
+#stage .el.t-text:has(.txt.empty) { outline: 1px dashed rgba(127,127,127,.45); outline-offset: -1px; }
+.thumb .txt.empty, #present .txt.empty { }
+.tpl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+.tpl { display: flex; flex-direction: column; gap: 8px; padding: 8px; background: none; border: 1px solid var(--line); border-radius: 10px; text-align: left; cursor: pointer; }
+.tpl:hover { border-color: var(--accent); box-shadow: 0 4px 14px rgba(0,0,0,.15); }
+.tpl-thumb { width: 100%; aspect-ratio: 16/9; overflow: hidden; position: relative; border-radius: 6px; }
+.tpl-thumb .slide { position: absolute; left: 0; top: 0; transform-origin: 0 0; transform: scale(.2); }
+.tpl span { font-weight: 600; padding: 0 2px; }
+.sel-box.cropping { outline: 2px solid #111; outline-offset: -2px; }
+.sel-box.cropping .handle { background: #111; border-color: #fff; border-radius: 1px; }

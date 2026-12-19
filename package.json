@@ -6,7 +6,7 @@
   "private": true,
   "scripts": {
     "serve": "python3 -m http.server 8080",
-    "test": "node test/editor.test.js && node test/export.test.js && node test/pptx-roundtrip.test.js"
+    "test": "node test/editor.test.js && node test/export.test.js && node test/pptx-roundtrip.test.js && node test/table-crop.test.js"
   },
   "devDependencies": { "puppeteer-core": "^24.0.0" }
 }

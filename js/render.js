@@ -26,6 +26,7 @@
     return out.join(' ').replace(/ ?([A-Z]) ?/g, '$1 ').trim();
   }
 
+  const PROMPT = { title: 'Click to add title', sub: 'Click to add subtitle', body: 'Click to add text', body2: 'Click to add text' };
   const dashArr = (dash, sw) => (dash === 'dash' ? `${sw * 3} ${sw * 2}` : dash === 'dot' ? `${Math.max(0.1, sw * 0.01)} ${sw * 2}` : null);
 
   function fillAttr(fill, op, defs, id) {
@@ -109,6 +110,7 @@
     const b = e.ts;
     Object.assign(t.style, { padding: e.pad + 'px', fontFamily: `"${b.ff}", sans-serif`, fontSize: b.fs + 'px', color: b.c, fontWeight: b.b ? '700' : '400', fontStyle: b.i ? 'italic' : 'normal', textDecoration: [b.u && 'underline', b.s && 'line-through'].filter(Boolean).join(' ') || 'none' });
     for (const p of e.paras) t.append(paraNode(e, p));
+    if (e.ph && PROMPT[e.ph] && !e.paras.some((p) => p.runs.some((r) => r.t))) { t.classList.add('empty'); t.dataset.prompt = PROMPT[e.ph]; }
     return t;
   }
 

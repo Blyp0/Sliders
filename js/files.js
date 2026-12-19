@@ -53,11 +53,7 @@
   };
 
   F.newDoc = function () {
-    if (!confirm('Start a new presentation? The current one stays in "Saved presentations".')) return;
-    F.id = uid(); lastVersion = 0;
-    $('#title').value = 'Untitled presentation';
-    ed.reset(M.newDoc(), {});
-    F.autosave();
+    S.templateDialog((doc) => { F.id = uid(); lastVersion = 0; $('#title').value = doc.title; ed.reset(doc, {}); F.autosave(); });
   };
   F.open = function (doc, assets, fileName) {
     F.id = uid(); lastVersion = 0;

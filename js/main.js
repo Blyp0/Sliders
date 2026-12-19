@@ -73,5 +73,6 @@
   });
 
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (!localStorage.getItem('sliders:seen')) { localStorage.setItem('sliders:seen', '1'); if (doc.slides.length === 1 && !doc.slides[0].els.some((e) => S.model.plainOf(e).trim())) S.files.newDoc(); }
   S.ready = true;
 })(window.S);

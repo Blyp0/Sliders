@@ -154,7 +154,7 @@
       if (rot) box.append(h('div', { class: 'rot-stem' }), h('div', { class: 'handle', 'data-h': 'rot' }));
     };
     for (const e of els) {
-      const box = h('div', { class: 'sel-box' + (els.length > 1 ? ' multi' : '') + (e.lock ? ' locked' : ''), style: { left: e.x + 'px', top: e.y + 'px', width: e.w + 'px', height: Math.max(e.h, 0) + 'px', transform: e.rot ? `rotate(${e.rot}deg)` : '' } });
+      const box = h('div', { class: 'sel-box' + (ed.cropping === e.id ? ' cropping' : '') + (els.length > 1 ? ' multi' : '') + (e.lock ? ' locked' : ''), style: { left: e.x + 'px', top: e.y + 'px', width: e.w + 'px', height: Math.max(e.h, 0) + 'px', transform: e.rot ? `rotate(${e.rot}deg)` : '' } });
       if (els.length === 1 && !e.lock) {
         const hs = e.type === 'line' ? ['e', 'w'] : e.type === 'table' ? ['e', 'w'] : Object.keys(HANDLES);
         addHandles(box, hs, true);
@@ -170,6 +170,7 @@
   };
 
   ed.select = function (ids, additive) {
+    if (ed.cropping && !(ids.length === 1 && ids[0] === ed.cropping)) ed.cropping = null;
     if (ed.editing && !ids.includes(ed.editing)) S.rich.finish();
     ed.sel = additive ? [...new Set([...ed.sel, ...ids])] : ids;
     ed.drawSel();
@@ -195,6 +196,19 @@
   }
   function guide(kind, at) {
     overlay.append(h('div', { class: 'guide ' + kind, style: kind === 'v' ? { left: at + 'px' } : { top: at + 'px' } }));
+  }
+
+  // Table column/row borders: grab within 5px of a cell edge on the selected table.
+  function tableEdge(ev) {
+    const td = ev.target.closest && ev.target.closest('.slide > .t-table td');
+    if (!td) return null;
+    const id = td.closest('.el').dataset.id;
+    if (ed.editing || S.cells.active) return null;
+    const r = td.getBoundingClientRect(), tol = 5;
+    if (r.right - ev.clientX <= tol) return { id, axis: 'c', i: +td.dataset.c };
+    if (ev.clientX - r.left <= tol && +td.dataset.c > 0) return { id, axis: 'c', i: +td.dataset.c - 1 };
+    if (r.bottom - ev.clientY <= tol) return { id, axis: 'r', i: +td.dataset.r };
+    return null;
   }
 
   function startDraw(p, tool) {
@@ -223,13 +237,20 @@
       if (ed.tool) { startDraw(p, ed.tool); ev.preventDefault(); return; }
       const handle = ev.target.closest('.handle');
       const node = ev.target.closest('.slide > .el');
+      const edge = !handle && tableEdge(ev);
+      if (edge) {
+        const e = ed.find(edge.id);
+        if (!ed.sel.includes(e.id)) ed.select([e.id]);
+        gesture = { kind: 'tbl', e, axis: edge.axis, i: edge.i, p0: p, cols: [...e.cols], rows: e.rows.map((r) => r.h) };
+        ev.preventDefault(); return;
+      }
       if (handle) {
         const els = ed.selEls();
         const union = handle.closest('.union');
         if (union) gesture = { kind: 'scale', h: handle.dataset.h, p0: p, box: unionBox(els), o: els.map((e) => ({ e, x: e.x, y: e.y, w: e.w, h: e.h, cols: e.cols && [...e.cols] })) };
         else {
           const e = els[0];
-          gesture = { kind: handle.dataset.h === 'rot' ? 'rotate' : 'resize', h: handle.dataset.h, p0: p, e, o: clone({ x: e.x, y: e.y, w: e.w, h: e.h, rot: e.rot, cols: e.cols, rows: e.rows, type: e.type }) };
+          gesture = { kind: handle.dataset.h === 'rot' ? 'rotate' : 'resize', h: handle.dataset.h, p0: p, e, o: clone({ x: e.x, y: e.y, w: e.w, h: e.h, rot: e.rot, cols: e.cols, rows: e.rows, type: e.type, crop: e.crop }) };
         }
       } else if (node) {
         const id = node.dataset.id;
@@ -267,6 +288,15 @@
         } else if (ed.grid) { dx = Math.round((b.l + dx) / 10) * 10 - b.l; dy = Math.round((b.t + dy) / 10) * 10 - b.t; }
         for (const e of ed.selEls()) { const o = g.o.get(e.id); e.x = Math.round(o.x + dx); e.y = Math.round(o.y + dy); }
         ed.selEls().forEach(moveNode);
+      } else if (g.kind === 'tbl') {
+        const e = g.e, k = 1;
+        if (g.axis === 'c') {
+          const d = clamp(dx, 20 - g.cols[g.i], g.cols[g.i + 1] != null ? g.cols[g.i + 1] - 20 : 1e4);
+          e.cols[g.i] = Math.round(g.cols[g.i] + d);
+          if (g.cols[g.i + 1] != null) e.cols[g.i + 1] = Math.round(g.cols[g.i + 1] - d);
+          e.w = e.cols.reduce((a, b) => a + b, 0);
+        } else { e.rows[g.i].h = Math.max(16, Math.round(g.rows[g.i] + dy)); e.h = e.rows.reduce((a, r) => a + r.h, 0); }
+        ed.refreshEl(e);
       } else if (g.kind === 'rotate') {
         const e = g.e, cx = e.x + e.w / 2, cy = e.y + e.h / 2;
         let a = (Math.atan2(p.y - cy, p.x - cx) * 180) / Math.PI + 90;
@@ -331,6 +361,7 @@
         return;
       }
       if (g.kind === 'move' && !g.moved) return;
+      if (g.kind === 'tbl') { ed.renderStage(); ed.commit(); return; }
       if (g.kind === 'resize' && g.e.type === 'group') bakeGroup(g.e);
       if (g.kind === 'scale') g.o.forEach((o) => o.e.type === 'group' && bakeGroup(o.e));
       ed.renderStage(); ed.commit(); bus.emit('geo');
@@ -349,8 +380,16 @@
     const lx = dx * cos + dy * sin, ly = -dx * sin + dy * cos;
     const hx = g.h.includes('e') ? 1 : g.h.includes('w') ? -1 : 0, hy = g.h.includes('s') ? 1 : g.h.includes('n') ? -1 : 0;
     let w = Math.max(8, o.w + hx * lx), hh = e.type === 'line' ? 0 : Math.max(8, o.h + hy * ly);
-    if (hx && hy && (shift || e.type === 'image' || e.type === 'group')) { const k = Math.max(w / o.w, hh / o.h); w = o.w * k; hh = o.h * k; }
-    if (o.rot === 0 && snapOn && e.type !== 'line') {
+    const cropping = ed.cropping === e.id && e.type === 'image';
+    if (cropping) {
+      // Crop: move the frame edge while the picture stays put.
+      const fw = o.w / (1 - o.crop.l - o.crop.r), fh = o.h / (1 - o.crop.t - o.crop.b), c = { ...o.crop };
+      if (hx > 0) c.r = clamp(o.crop.r - lx / fw, 0, 0.95 - c.l); else if (hx < 0) c.l = clamp(o.crop.l + lx / fw, 0, 0.95 - c.r);
+      if (hy > 0) c.b = clamp(o.crop.b - ly / fh, 0, 0.95 - c.t); else if (hy < 0) c.t = clamp(o.crop.t + ly / fh, 0, 0.95 - c.b);
+      w = fw * (1 - c.l - c.r); hh = fh * (1 - c.t - c.b); e.crop = c;
+    }
+    if (!cropping && hx && hy && (shift || e.type === 'image' || e.type === 'group')) { const k = Math.max(w / o.w, hh / o.h); w = o.w * k; hh = o.h * k; }
+    if (!cropping && o.rot === 0 && snapOn && e.type !== 'line') {
       g.cands = g.cands || candidates([e.id]);
       if (hx) { const edge = hx > 0 ? o.x + w : o.x + o.w - w; const s = snapAxis([edge], g.cands.xs, th); if (s) { w += hx * s.d; guides.push(['v', s.at]); } }
       if (hy) { const edge = hy > 0 ? o.y + hh : o.y + o.h - hh; const s = snapAxis([edge], g.cands.ys, th); if (s) { hh += hy * s.d; guides.push(['h', s.at]); } }
@@ -720,7 +759,7 @@
       if (!e || e.lock) return;
       if (e.type === 'table') S.cells.start(e, ev.target.closest('td'));
       else if (e.type === 'chart') S.ui.chartDialog(e);
-      else if (e.type === 'image') bus.emit('format-tab', 'image');
+      else if (e.type === 'image') { ed.cropping = ed.cropping === e.id ? null : e.id; ed.drawSel(); toast(ed.cropping ? 'Crop: drag the handles. Press Esc or click away when done.' : 'Crop off', 1800); }
       else if (e.type === 'text' || e.type === 'shape') S.rich.start(e.id);
     });
     wrap.addEventListener('contextmenu', (ev) => {
@@ -729,6 +768,11 @@
       if (n && !ed.sel.includes(n.dataset.id)) ed.select([n.dataset.id]);
       if (!n) ed.select([]);
       S.ui.contextMenu(ev.clientX, ev.clientY, S.ui.elementMenu());
+    });
+    wrap.addEventListener('mousemove', (ev) => {
+      if (gesture || ed.tool) return;
+      const t = tableEdge(ev);
+      wrap.style.cursor = t ? (t.axis === 'c' ? 'col-resize' : 'row-resize') : '';
     });
     new ResizeObserver(() => ed.fit()).observe(wrap);
     document.addEventListener('paste', ed.onPaste);

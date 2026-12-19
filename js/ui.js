@@ -220,6 +220,7 @@
     if (c === 'Escape') {
       if (pops.length) { ui.closePops(0); return; }
       if (ed.tool) { ed.setTool(null); return; }
+      if (ed.cropping) { ed.cropping = null; ed.drawSel(); return; }
     }
     const typing = ui.typing() || ed.editing || S.cells.active;
     const list = Object.values(cmds).filter((m) => m.keys && m.keys.split('|').includes(c));

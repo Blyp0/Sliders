@@ -65,7 +65,8 @@
     const t = themeOf(doc);
     const T = (ph, o, text) => {
       const e = mk(doc, 'text', Object.assign({ ph, autoh: false, ts: ts(doc, ph === 'title' || ph === 'sub' ? 'head' : 'body') }, o));
-      e.paras = fromPlain(text);
+      e.paras = fromPlain('');
+      e.paras.forEach((q) => (q.runs = []));
       return e;
     };
     const sz = (e, fs, b) => { e.ts.fs = fs; e.ts.b = !!b; return e; };
