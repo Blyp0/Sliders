@@ -90,15 +90,16 @@
     const node = S.render.slide(doc, slide, S.ed.assets, { index: i });
     node.classList.add('layer');
     node.querySelectorAll('a').forEach((a) => (a.style.pointerEvents = 'auto'));
-    const old = ps.querySelector('.layer');
+    const old = st.layer || null;
     ps.append(node);
+    st.layer = node;
     applyState(node, slide, step);
     const prev = st.i;
     st.i = i; st.step = step; st.steps = stepsOf(slide);
     clearInk();
     st.blank = null; $('#present-blank')?.remove();
     layout();
-    transition(animate && prev !== i ? (dir > 0 ? slide.trans.k : S.ed.doc.slides[prev] ? S.ed.doc.slides[prev].trans.k : 'none') : 'none', slide.trans.d, old, null);
+    transition(animate && prev !== i ? (dir > 0 ? slide.trans.k : S.ed.doc.slides[prev] ? S.ed.doc.slides[prev].trans.k : 'none') : 'none', slide.trans.d, old, node, null);
     if (old && !(animate && prev !== i && slide.trans.k !== 'none')) old.remove();
     hud();
     broadcast();
@@ -109,14 +110,14 @@
   }
   function next() {
     if (!st) return;
-    if (st.step < st.steps.length) { playStep($('#present-slide .layer:last-child'), st.steps[st.step]); st.step++; broadcast(); return; }
+    if (st.step < st.steps.length) { playStep(st.layer, st.steps[st.step]); st.step++; broadcast(); return; }
     const vis = visibleIdx(), at = vis.indexOf(st.i);
     if (st.preview || at === vis.length - 1) return P.exit();
     show(vis[at + 1], { dir: 1 });
   }
   function back() {
     if (!st) return;
-    if (st.step > 0) { const n = $('#present-slide .layer:last-child'); applyState(n, S.ed.doc.slides[st.i], st.step - 1); n.getAnimations({ subtree: true }).forEach((a) => a.cancel()); st.step--; broadcast(); return; }
+    if (st.step > 0) { const n = st.layer; applyState(n, S.ed.doc.slides[st.i], st.step - 1); n.getAnimations({ subtree: true }).forEach((a) => a.cancel()); st.step--; broadcast(); return; }
     const vis = visibleIdx(), at = vis.indexOf(st.i);
     if (at > 0) { const j = vis[at - 1]; show(j, { step: stepsOf(S.ed.doc.slides[j]).length, dir: -1 }); }
   }

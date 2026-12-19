@@ -1,0 +1,11 @@
+{
+  "name": "Sliders",
+  "short_name": "Sliders",
+  "description": "Free, open-source presentation editor that works offline.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#12141a",
+  "theme_color": "#4f6df5",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }],
+  "file_handlers": [{ "action": "./", "accept": { "application/vnd.openxmlformats-officedocument.presentationml.presentation": [".pptx"], "application/json": [".sliders.json"] } }]
+}

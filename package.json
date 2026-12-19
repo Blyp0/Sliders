@@ -1,0 +1,12 @@
+{
+  "name": "sliders",
+  "version": "2.0.0",
+  "description": "Free, open-source, offline-capable presentation editor",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "serve": "python3 -m http.server 8080",
+    "test": "node test/editor.test.js && node test/export.test.js && node test/pptx-roundtrip.test.js"
+  },
+  "devDependencies": { "puppeteer-core": "^24.0.0" }
+}

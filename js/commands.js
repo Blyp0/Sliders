@@ -10,6 +10,7 @@
   // ----- File (implemented in files.js) -----
   D('file.new', 'New presentation', 'Mod+Alt+N', () => S.files.newDoc(), { global: true });
   D('file.open', 'Open file\u2026', 'Mod+O', () => $('#file-open').click(), { global: true });
+  D('file.sample', 'Sample presentation', null, () => { if (confirm('Replace the open presentation with the sample deck? (The current one stays in Saved presentations.)')) S.files.open(S.sample(), {}); });
   D('file.library', 'Saved presentations\u2026', null, () => S.files.libraryDialog());
   D('file.save', 'Save to file (.sliders.json)', 'Mod+S', () => S.files.saveFile(), { global: true });
   D('file.pptx', 'PowerPoint (.pptx)', null, () => S.files.exportPptx());
@@ -155,6 +156,38 @@
   delete ui.cmds['table.rowAbove.x'];
 
   // ----- Tools / help -----
+  // ----- Style copy / paste -----
+  const STYLE_KEYS = ['fill', 'stroke', 'sw', 'dash', 'op', 'shadow', 'va', 'al', 'pad', 'rad', 'mask'];
+  D('edit.copyStyle', 'Copy style', 'Mod+Alt+C', () => { const e = el1(); ui.styleClip = { ts: e.ts && clone(e.ts), props: Object.fromEntries(STYLE_KEYS.filter((k) => k in e).map((k) => [k, clone(e[k])])) }; toast('Style copied. Select another object and use Paste style.', 1800); }, { enabled: () => ed.sel.length === 1, global: true });
+  D('edit.pasteStyle', 'Paste style', 'Mod+Alt+V', () => { const c = ui.styleClip; if (!c) return toast('Copy a style first (Ctrl/\u2318+Alt+C).'); ed.mutate((e) => { for (const [k, v] of Object.entries(c.props)) if (k in e || ['fill', 'stroke', 'sw'].includes(k) && e.type !== 'table') { if (e.type === 'line' && ['fill', 'va', 'al', 'pad'].includes(k)) continue; e[k] = clone(v); } if (c.ts && e.ts && e.paras) { e.ts = clone(c.ts); e.paras.forEach((p) => p.runs.forEach((r) => { delete r.c; delete r.fs; delete r.ff; delete r.b; delete r.i; })); } }); }, { enabled: () => has() && !!ui.styleClip, global: true });
+
+  // ----- Accessibility checker -----
+  const lum = (hex) => { const [r, g, b] = S.hexToRgb(hex).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  ui.a11yIssues = () => {
+    const out = [];
+    ed.doc.slides.forEach((s, i) => {
+      const bg = s.bg.g ? S.mix(s.bg.g[0], s.bg.g[1], 0.5) : s.bg.c;
+      if (!s.els.some((e) => e.ph === 'title' && M.plainOf(e).trim())) out.push({ i, msg: 'Slide has no title (screen readers use titles to navigate).' });
+      M.walk(s.els, (e) => {
+        if (e.type === 'image' && !(e.alt || '').trim()) out.push({ i, id: e.id, msg: 'Image is missing alt text.' });
+        if (e.type === 'chart' && !(e.alt || '').trim() && !e.title) out.push({ i, id: e.id, msg: 'Chart has no title or alt text.' });
+        if (e.paras && M.plainOf(e).trim()) {
+          const under = typeof e.fill === 'string' ? e.fill : e.fill && e.fill.g ? S.mix(e.fill.g[0], e.fill.g[1], 0.5) : bg;
+          const c = contrast(e.ts.c, under);
+          if (c < 4.5) out.push({ i, id: e.id, msg: `Low text contrast (${c.toFixed(1)}:1, aim for 4.5:1 or more).` });
+          if (e.ts.fs < 14 && !e.paras.every((p) => p.runs.every((r) => r.fs >= 14))) out.push({ i, id: e.id, msg: `Text is small (${e.ts.fs}px).` });
+        }
+      });
+    });
+    return out;
+  };
+  D('tools.a11y', 'Check accessibility\u2026', null, () => {
+    const issues = ui.a11yIssues();
+    const body = issues.length ? h('div', { class: 'scroll' }, issues.map((x) => h('div', { class: 'menu-item', onclick: () => { d.close(); ed.gotoSlide(x.i); if (x.id) ed.select([x.id]); } }, h('b', {}, 'Slide ' + (x.i + 1) + ': '), ' ' + x.msg))) : h('p', {}, 'No problems found: every slide has a title, images have alt text and text contrast is good.');
+    const d = ui.dialog({ title: issues.length + ' accessibility issue' + (issues.length === 1 ? '' : 's'), body, wide: true });
+  });
+
   D('tools.palette', 'Command palette', 'Mod+K|Mod+Shift+P', () => ui.palette(), { global: true });
   D('tools.outline', 'Create slides from outline\u2026', null, () => ui.outlineDialog());
   D('tools.wordcount', 'Word count', null, () => {

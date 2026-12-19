@@ -1,42 +1,44 @@
 # Sliders
 
-A free, open-source slide editor that runs entirely in the browser. No account, no build step, no server, no tracking.
+A free, open-source presentation editor that runs entirely in your browser. No account, no server, no tracking, works offline. Opens and saves PowerPoint files.
 
-Open `index.html` in a modern browser (or serve the folder with any static server).
+**Use it:** open `index.html` (or `npm run serve` and visit http://localhost:8080). Installable as an app from Chrome/Edge/Safari.
 
-## Features
+## What's in it
 
-- Slide panel with thumbnails, drag-to-reorder, duplicate, delete, layouts (title, content, section, blank)
-- Text boxes, rectangle, rounded rectangle, ellipse, triangle, arrow, line, images (button, paste, or drag-and-drop)
-- Move, resize (rotation-aware), rotate, multi-select, nudge with arrow keys, align to slide, z-order
-- Fonts, size, color, bold/italic/underline, alignment, fill, border, opacity, themes, speaker notes
-- Undo/redo, autosave to local storage
-- Presenter mode (fullscreen, arrows/space/click, `B` to blank)
-- Save/open `.sliders.json` files
-- Export to `.pptx` (opens in PowerPoint, Keynote, Google Slides, LibreOffice) and PDF (browser print dialog)
+**Editing**
+- Real rich text: per-character font, size, colour, highlight, bold/italic/underline/strike, links, bullets and numbering with indent levels, line spacing, alignment
+- 30 vector shapes with adjustable corners/arrow thickness, solid or gradient fills, borders (solid/dashed/dotted), shadows, opacity, flip, rotate
+- Lines and arrows with start/end heads
+- Tables (merge-free grid with banding, header row, cell fills, Tab navigation, paste from spreadsheets)
+- Charts: column, bar, line, area, pie, donut, scatter, stacked variants, data labels, spreadsheet paste
+- Images: drop, paste, URL, crop, circle/rounded masks, brightness/contrast/saturation/blur
+- Groups, lock, alignment and distribution, z-order, smart snapping guides, grid, copy style / paste style
+- Layouts, 10 themes (recolours your content when switched), backgrounds (solid, gradient, image), slide numbers and footers
+- Undo/redo with deep history, autosave, version history, saved presentations library
+- Multi-select slides, drag to reorder, hide slides, find and replace, outline-to-slides, command palette (Ctrl/⌘ K), full keyboard shortcuts, accessibility checker
 
-## Shortcuts
+**Presenting**
+- Slide transitions (fade, push, wipe, zoom, flip, cube) and object animations (fade, fly, zoom, wipe, spin, bounce, pulse, exit effects)
+- Fullscreen playback, laser pointer (L), pen (D), blank/white screen (B/W), jump to slide by number
+- Presenter window with notes, next-slide preview, timer (synced with BroadcastChannel)
 
-| Key | Action |
-| --- | --- |
-| `F5` / `Ctrl+Shift+Enter` | Present from current slide / from start |
-| `Ctrl+Z` / `Ctrl+Shift+Z` | Undo / redo |
-| `Ctrl+C` `X` `V` `D` | Copy, cut, paste, duplicate |
-| `Ctrl+B` `I` `U` | Bold, italic, underline |
-| `Ctrl+S` / `Ctrl+O` | Save / open file |
-| `Enter` or double-click | Edit text |
-| `Delete` | Delete selection (or slide, when the slide panel is focused) |
+**Files**
+- Export: `.pptx` (text, shapes, tables, images, notes, transitions all native and editable in PowerPoint), PDF, PNG (single or zip), standalone `.html`, Markdown outline
+- Import: `.pptx` (text with runs and bullets, shapes, pictures with crop, tables, charts, groups, lines, backgrounds, notes, theme colours)
+- Native format `.sliders.json`
 
 ## Tests
 
 ```
-node test/pptx.test.js      # writes test/out.pptx
+npm i            # puppeteer-core only; uses your installed Chrome (set CHROME=/path to override)
+npm test
 ```
 
-## Known limits / roadmap
+## Known limits
 
-- PPTX export does not include speaker notes; no PPTX import yet
-- No tables, charts, groups, animations or slide transitions yet
-- Text is plain (one style per box)
+- PPTX export rasterises charts and applies animations only in Sliders (not exported); freeform shapes and SmartArt are not imported
+- No real-time collaboration; no merged table cells
+- Fonts are limited to what your system has
 
 MIT licensed.

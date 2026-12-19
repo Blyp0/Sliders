@@ -81,14 +81,14 @@
   };
 
   const MENUS = () => ({
-    File: [{ id: 'file.new' }, { id: 'file.open' }, { id: 'file.library' }, '-', { id: 'file.save' }, { label: 'Export', items: [{ id: 'file.pptx' }, { id: 'file.pdf' }, { id: 'file.png' }, { id: 'file.pngall' }, { id: 'file.html' }, { id: 'file.md' }] }, '-', { id: 'file.print' }, { id: 'file.history' }],
-    Edit: [{ id: 'edit.undo' }, { id: 'edit.redo' }, '-', { id: 'edit.cut' }, { id: 'edit.copy' }, { id: 'edit.paste' }, { id: 'edit.duplicate' }, { id: 'edit.delete' }, '-', { id: 'edit.selectAll' }, { id: 'edit.find' }],
+    File: [{ id: 'file.new' }, { id: 'file.open' }, { id: 'file.library' }, { id: 'file.sample' }, '-', { id: 'file.save' }, { label: 'Export', items: [{ id: 'file.pptx' }, { id: 'file.pdf' }, { id: 'file.png' }, { id: 'file.pngall' }, { id: 'file.html' }, { id: 'file.md' }] }, '-', { id: 'file.print' }, { id: 'file.history' }],
+    Edit: [{ id: 'edit.undo' }, { id: 'edit.redo' }, '-', { id: 'edit.cut' }, { id: 'edit.copy' }, { id: 'edit.paste' }, { id: 'edit.duplicate' }, { id: 'edit.delete' }, '-', { id: 'edit.copyStyle' }, { id: 'edit.pasteStyle' }, '-', { id: 'edit.selectAll' }, { id: 'edit.find' }],
     View: [{ id: 'view.zoomIn' }, { id: 'view.zoomOut' }, { id: 'view.fit' }, { id: 'view.100' }, '-', { id: 'view.grid' }, { id: 'view.snap' }, { id: 'view.notes' }, { id: 'view.dark' }, '-', { id: 'present.current' }, { id: 'present.start' }, { id: 'present.presenter' }],
     Insert: [{ id: 'insert.text' }, { label: 'Shape', items: S.shapes.list.map((s) => ({ id: 'insert.shape.' + s.k })) }, { id: 'insert.line' }, { id: 'insert.arrow' }, '-', { id: 'insert.image' }, { id: 'insert.imageUrl' }, { label: 'Table', items: [[2, 2], [3, 3], [4, 3], [5, 4], [6, 5]].map(([r, c]) => ({ id: `insert.table.${r}x${c}` })) }, { label: 'Chart', items: ['column', 'bar', 'line', 'area', 'pie', 'donut', 'scatter'].map((k) => ({ id: 'insert.chart.' + k })) }, { id: 'insert.emoji' }, { id: 'insert.link' }, '-', { id: 'insert.slideNumber' }, { id: 'insert.footer' }],
     Slide: [{ id: 'slide.new' }, { id: 'slide.dup' }, { id: 'slide.del' }, '-', { id: 'slide.up' }, { id: 'slide.down' }, { id: 'slide.hide' }, '-', { label: 'Layout', items: S.model.LAYOUTS.map(([k]) => ({ id: 'slide.layout.' + k })) }, { label: 'Theme', items: Object.keys(S.model.THEMES).map((k) => ({ id: 'slide.theme.' + k })) }, { label: 'Transition', items: ['none', 'fade', 'push', 'wipe', 'zoom', 'flip', 'cube'].map((k) => ({ id: 'slide.trans.' + k })) }, { id: 'slide.bg' }],
     Arrange: [{ label: 'Order', items: [{ id: 'arr.front' }, { id: 'arr.fwd' }, { id: 'arr.back' }, { id: 'arr.bottom' }] }, { label: 'Align', items: ['l', 'ch', 'r', 't', 'cv', 'b'].map((k) => ({ id: 'align.' + k })) }, { label: 'Distribute', items: [{ id: 'dist.h' }, { id: 'dist.v' }] }, '-', { id: 'arr.group' }, { id: 'arr.ungroup' }, '-', { id: 'arr.flipH' }, { id: 'arr.flipV' }, { id: 'arr.rot90' }, { id: 'arr.lock' }],
     Table: [{ id: 'table.rowAbove' }, { id: 'table.rowBelow' }, { id: 'table.colLeft' }, { id: 'table.colRight' }, '-', { id: 'table.delRow' }, { id: 'table.delCol' }, { id: 'table.delete' }],
-    Tools: [{ id: 'tools.outline' }, { id: 'tools.wordcount' }, { id: 'tools.spell' }, { id: 'tools.palette' }],
+    Tools: [{ id: 'tools.a11y' }, { id: 'tools.outline' }, { id: 'tools.wordcount' }, { id: 'tools.spell' }, { id: 'tools.palette' }],
     Help: [{ id: 'help.shortcuts' }, { id: 'help.about' }],
   });
 
