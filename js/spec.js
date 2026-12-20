@@ -17,6 +17,32 @@
     const assets = {};
     const W = (m) => warn.push(m);
 
+    // ----- citations: spec.sources + [@key] markers + slide/element "cite" + optional References slides -----
+    const sources = spec.sources && typeof spec.sources === 'object' && !Array.isArray(spec.sources) ? spec.sources : {};
+    const nums = new Map(); // key -> citation number, in order of first use
+    const CITE = /\[@([\w.:-]+)\]/g;
+    const cn = (k) => {
+      if (!sources[k]) { W(`unknown source "${k}"; add it to "sources"`); return null; }
+      if (!nums.has(k)) nums.set(k, nums.size + 1);
+      return nums.get(k);
+    };
+    const str = (v) => (v == null ? '' : String(v).trim());
+    const lic = (r) => (r.license ? ` ${str(r.license)}.` : '');
+    // short form for the slide footnote; full form for the References slide
+    const citeShort = (r) => `${[str(r.author) || str(r.publisher), str(r.title)].filter(Boolean).join(', ')}${r.year ? ` (${str(r.year)})` : ''}${r.license ? `, ${str(r.license)}` : ''}`;
+    const citeFull = (r) => {
+      const who = str(r.author) || str(r.publisher), yr = r.year ? ` (${str(r.year)}).` : '';
+      const pub = r.publisher && str(r.publisher) !== who ? ` ${str(r.publisher)}.` : '';
+      const acc = r.accessed ? ` Accessed ${str(r.accessed)}.` : '';
+      return `${who ? who + '.' : ''}${yr} ${str(r.title)}.${pub}${lic(r)}${/^https?:/i.test(str(r.url)) ? ` [${str(r.url)}](${str(r.url)})` : ''}${acc}`.replace(/\s+/g, ' ').trim();
+    };
+    const keysOf = (sl) => {
+      const ks = [...(Array.isArray(sl.cite) ? sl.cite : sl.cite ? [sl.cite] : [])];
+      for (const e of sl.elements || []) if (e && e.cite) ks.push(...(Array.isArray(e.cite) ? e.cite : [e.cite]));
+      for (const m of JSON.stringify(sl).matchAll(CITE)) ks.push(m[1]);
+      return [...new Set(ks)].filter((k) => cn(k));
+    };
+
     const color = (c, fallback = null) => {
       if (c == null) return fallback;
       if (typeof c !== 'string') return fallback;
@@ -54,7 +80,7 @@
     function paras(text) {
       const lines = Array.isArray(text) ? text : String(text == null ? '' : text).split('\n');
       return lines.map((raw) => {
-        const line = String(raw);
+        const line = String(raw).replace(CITE, (_, k) => { const n = cn(k); return n ? `[${n}]` : '[?]'; });
         let m = /^(\s*)([-*\u2022])\s+(.*)$/.exec(line), bu = null, body = line, lv = 0;
         if (m) { bu = 'dot'; body = m[3]; lv = Math.min(4, Math.floor(m[1].length / 2)); }
         else if ((m = /^(\s*)\d+[.)]\s+(.*)$/.exec(line))) { bu = 'num'; body = m[2]; lv = Math.min(4, Math.floor(m[1].length / 2)); }
@@ -165,7 +191,11 @@
     }
 
     // ----- slides -----
-    function area(sl, s) {
+    function area(sl, s, reserve = 0) {
+      const a = area0(sl, s);
+      return { ...a, h: a.h - reserve };
+    }
+    function area0(sl, s) {
       const hasTitle = s.els.some((e) => e.ph === 'title' && e.y < 200 && M.plainOf(e).trim());
       if (sl.layout === 'blank' || !hasTitle) return { x: 60, y: sl.layout === 'blank' ? 50 : 60, w: 840, h: sl.layout === 'blank' ? 440 : 420 };
       return { x: 60, y: 140, w: 840, h: 350 };
@@ -203,7 +233,8 @@
       // elements: explicit boxes are honoured; the rest flow into columns inside the free area
       const items = Array.isArray(sl.elements) ? sl.elements : [];
       const free = items.filter((o) => o.x == null && o.y == null && o.w == null && o.h == null && o.type !== 'line');
-      const ar = area(sl, s), gap = 24;
+      const cites = keysOf(sl), fnH = cites.length > 2 ? 36 : 24;
+      const ar = area(sl, s, cites.length ? fnH - 10 : 0), gap = 24;
       const weights = Array.isArray(sl.columns) && sl.columns.length === free.length ? sl.columns.map(Number) : free.map(() => 1);
       const tw = weights.reduce((a, c) => a + c, 0), avail = ar.w - gap * (free.length - 1);
       let cx = ar.x;
@@ -223,9 +254,25 @@
         else W(`slide ${idx + 1}: unknown element type "${type}" (text, shape, line, image, chart, table)`);
         if (e) s.els.push(decorate(e, o));
       }
+      if (cites.length) {
+        const o = { text: cites.map((k) => `[${nums.get(k)}] ${citeShort(sources[k])}`).join('   '), size: 12, color: 'muted', name: 'Sources' };
+        const fn = decorate(mkText(o, { x: 60, y: 506 - fnH, w: 840, h: fnH }), o);
+        s.els.push(fn);
+      }
       doc.slides.push(s);
     }
-    return { doc, assets, warn, build, W };
+    // References slides for everything cited, in citation order
+    // `at` is the slide index to insert at (default: the end)
+    async function references(ref, at = doc.slides.length) {
+      if (!nums.size) { W('"references" requested but nothing is cited'); return; }
+      const first = doc.slides.length;
+      const lines = [...nums].map(([k, n]) => `[${n}] ${citeFull(sources[k])}`);
+      const per = Math.max(2, +(ref && ref.perSlide) || 5), pages = Math.ceil(lines.length / per), title = (ref && ref.title) || 'References';
+      for (let i = 0; i < pages; i++) await build({ layout: 'content', title: pages > 1 ? `${title} (${i + 1}/${pages})` : title, body: lines.slice(i * per, (i + 1) * per), bodySize: 16 }, doc.slides.length);
+      doc.slides.splice(at, 0, ...doc.slides.splice(first));
+    }
+    const unused = () => { for (const k of Object.keys(sources)) if (!nums.has(k)) W(`source "${k}" is never cited`); };
+    return { doc, assets, warn, build, references, unused, W };
   }
 
   // ----- measuring -----
@@ -299,7 +346,7 @@
             const c = e.ts.c && S.hexOk(e.ts.c) && S.hexOk(bg) ? (Math.max(lum(e.ts.c), lum(bg)) + 0.05) / (Math.min(lum(e.ts.c), lum(bg)) + 0.05) : 21;
             if (c < 4.5) add(n, 'warn', 'contrast', `text contrast ${c.toFixed(1)}:1 (need 4.5:1)`, e.id);
             const sizes = [e.ts.fs, ...e.paras.flatMap((p) => p.runs.map((r) => r.fs).filter(Boolean))];
-            if (Math.min(...sizes) < 14 && e.type !== 'table') add(n, 'warn', 'small-text', `text as small as ${Math.min(...sizes)}px; aim for 18px or more`, e.id);
+            if (Math.min(...sizes) < 14 && e.type !== 'table' && e.name !== 'Sources') add(n, 'warn', 'small-text', `text as small as ${Math.min(...sizes)}px; aim for 18px or more`, e.id);
           }
           if (e.type === 'image' && !(e.alt || '').trim()) add(n, 'warn', 'alt-missing', 'image has no alt text', e.id);
           if (e.type === 'chart' && !e.title && !(e.alt || '').trim()) add(n, 'warn', 'chart-untitled', 'chart has no title or alt text', e.id);
@@ -338,7 +385,15 @@
       if (!spec || typeof spec !== 'object' || !Array.isArray(spec.slides) || !spec.slides.length) throw new Error('spec needs a non-empty "slides" array');
       if (spec.slides.length > 300) throw new Error('too many slides (max 300)');
       const b = builder(spec);
-      for (let i = 0; i < spec.slides.length; i++) await b.build(spec.slides[i] || {}, i);
+      // a slide like { "references": true } marks where the References slides go; they are built last so numbering covers every citation
+      let at = -1, refOpts = spec.references;
+      for (let i = 0; i < spec.slides.length; i++) {
+        const sl = spec.slides[i] || {};
+        if (sl.references) { if (at < 0) { at = b.doc.slides.length; refOpts = sl.references; } continue; }
+        await b.build(sl, i);
+      }
+      b.unused();
+      if (refOpts) await b.references(refOpts, at < 0 ? undefined : at);
       const fixes = opts.fit === false ? [] : fit(b.doc, b.assets);
       const issues = lint(b.doc, b.assets);
       return { doc: b.doc, assets: b.assets, warnings: b.warn, fixes, issues };
@@ -350,6 +405,6 @@
       return r;
     },
     lint, fit, outline,
-    schema: { layouts: LAYOUT_KEYS, themes: Object.keys(M.THEMES), shapes: S.shapes.list.map((s) => s.k), animations: ANIMS, transitions: TRANS, charts: ['column', 'bar', 'line', 'area', 'pie', 'donut', 'scatter'] },
+    schema: { layouts: LAYOUT_KEYS, themes: Object.keys(M.THEMES), shapes: S.shapes.list.map((s) => s.k), animations: ANIMS, transitions: TRANS, charts: ['column', 'bar', 'line', 'area', 'pie', 'donut', 'scatter'], source: { fields: ['author', 'title', 'year', 'publisher', 'url', 'accessed', 'license'], inline: '[@key]' } },
   };
 })(window.S);

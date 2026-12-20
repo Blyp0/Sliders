@@ -6,7 +6,7 @@ A free, open-source presentation editor that runs entirely in your browser. No a
 
 ## For Claude and scripts
 
-Describe a deck as JSON and build it headlessly: `node bin/sliders.js build deck.json -o deck.pptx`. Includes auto-fit, a linter (overflow, off-slide, contrast, overlap, alt text), PNG contact sheets for visual checking, and an outline command. See [docs/SPEC.md](docs/SPEC.md) and `examples/demo.json`.
+Describe a deck as JSON and build it headlessly: `node bin/sliders.js build deck.json -o deck.pptx`. Includes auto-fit, a linter (overflow, off-slide, contrast, overlap, alt text), PNG contact sheets for visual checking, and an outline command, free-photo search (`sliders images "query"` or `"src": "search:query"`, auto-credited from Openverse) and citations (`sources`, inline `[@key]`, auto References slides). See [docs/SPEC.md](docs/SPEC.md) and `examples/demo.json`.
 
 ## What's in it
 

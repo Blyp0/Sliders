@@ -9,6 +9,7 @@ node bin/sliders.js build deck.json -o deck.pptx          # builds, auto-shrinks
 node bin/sliders.js render deck.json --sheet sheet.png    # contact sheet PNG: LOOK at it before delivering
 node bin/sliders.js check deck.json --json                # exit 1 if any error-level issue
 node bin/sliders.js outline deck.pptx                     # text outline with x,y,w,h of every element (also for imported .pptx)
+node bin/sliders.js images "brandenburg gate" -n 4        # find free photos (downloads to ./assets, prints author + licence)
 node bin/sliders.js schema                                # allowed layouts, themes, shapes, charts, animations
 ```
 
@@ -59,11 +60,28 @@ All accept `name`, `alt`, `opacity` (0..1), `rotate` (deg), `shadow` (`true`), `
 - `text`: `text`, `size` (default 24), `color`, `bold`, `italic`, `font` (`head`|`body`|name), `align` (left|center|right|justify), `valign` (top|middle|bottom), `fill`, `role:"heading"`, `lineHeight`.
 - `shape`: `shape` (see schema, e.g. `rect round ellipse chevron star5 heart cloud bolt hexagon speech arrowR`), `fill`, `stroke`, `strokeWidth`, `radius` (0..1), plus optional `text` (centred, contrast colour picked for you).
 - `line`: `x,y,x2,y2`, `color`, `width`, `dash` (solid|dash|dot), `arrow` (true|"both").
-- `image`: `src` (file path, http(s) URL or data URL; CLI embeds it), `alt` (**always give one**), `fit` (`contain` default | `cover` crops to the box), `mask:"circle"`, `rounded` px.
+- `image`: `src` (file path, http(s) URL, data URL, or `"search:<query>"`; CLI embeds it. See Images), `orientation` (`wide|tall|square`, search only), `cite`, `alt` (**always give one**), `fit` (`contain` default | `cover` crops to the box), `mask:"circle"`, `rounded` px.
 - `chart`: `kind` (column bar line area pie donut scatter), `title`, `categories`, `series:[{name,values,color}]`, `labels`, `stacked`, `legend`.
 - `table`: `rows` (first row is the header), `colWidths`, `size`, `align:["left","right",...]`, `accent`. Numbers right-align automatically.
 
 Colours: `#rrggbb`, `accent1`..`accent6`, `bg`, `text`, `muted`, `white`, `black`, `transparent`. Prefer theme colours so retheming works.
+
+## Images
+- `"src": "search:brandenburg gate at night"`: the CLI searches Openverse (free, openly licensed photos incl. Wikimedia Commons; no key), embeds the best unused match, fills `alt` if missing, and adds a credit (see Citations) to that slide automatically. Needs internet. Make queries concrete (subject + setting); add `"orientation":"wide"` for banners.
+- To choose by eye: `node bin/sliders.js images "<query>" -n 6 --dir assets`, look at the files, then use the chosen path as `src` and copy its `source` JSON into `sources` (then add `"cite":["<key>"]` to the image).
+- Licences are CC0, public domain, CC BY, CC BY-SA and similar: credit is required for most, which is why the footnote is automatic. Never use images from random web pages.
+
+## Citations
+```json
+{ "sources": { "imf": { "author": "International Monetary Fund", "title": "World Economic Outlook", "year": 2024, "publisher": "IMF", "url": "https://www.imf.org/en/Publications/WEO", "accessed": "2026-12-20" } },
+  "slides": [
+    { "title": "GDP", "cite": ["imf"], "body": ["- Germany is the largest EU economy [@imf]"] },
+    { "references": true } ] }
+```
+- `sources`: key -> `{author, title, year, publisher, url, accessed, license}` (all optional except `title`).
+- Cite with an inline `[@key]` in any text (becomes `[1]`, numbered by first use across the deck), `"cite":[keys]` on a slide, or `"cite"` on an element. Each slide with citations gets a small "Sources" footnote (the layout area shrinks to make room).
+- `{ "references": true }` as a slide (or `{"references":{"title":"Sources","perSlide":5}}`) is replaced by References slide(s) listing everything cited, in order. Put it before the closing slide. `"references": true` at top level appends it at the end.
+- Build warns on unknown keys and on sources that are never cited. Do not invent sources or statistics: cite only what you actually read, and say "approx." for rounded figures.
 
 ## Lint codes
 `off-slide`, `overflow` (errors); `no-title`, `dense` (>90 words), `empty`, `contrast` (<4.5:1), `small-text` (<14px), `overlap`, `alt-missing`, `chart-untitled` (warnings). Auto-fit shrinks overflowing text (min 12px, titles 24px) before linting, so a remaining `overflow` means the content truly does not fit: cut words or split the slide.

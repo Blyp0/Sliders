@@ -30,4 +30,13 @@ r = run('outline', path.join(tmp, 'img.json'));
 ok('image by file path', r.status === 0 && /image/.test(r.stdout));
 r = run('schema');
 ok('schema lists layouts', JSON.parse(r.stdout).layouts.includes('content'));
+fs.writeFileSync(path.join(tmp, 'cite.json'), JSON.stringify({ sources: { a: { author: 'Ann Author', title: 'A Book', year: 2020, url: 'https://example.com/a' }, b: { title: 'Unused' } },
+  slides: [{ title: 'Claim', body: ['- Fact one [@a]'] }, { title: 'Other', cite: ['a', 'nope'] }, { references: true }, { title: 'End' }] }));
+r = run('outline', path.join(tmp, 'cite.json'));
+ok('inline cite becomes [1]', /Fact one \[1\]/.test(r.stdout));
+ok('slide gets Sources footnote', /Ann Author, A Book \(2020\)/.test(r.stdout));
+ok('references slide placed in order', /Slide 3[^]*References[^]*\[1\] Ann Author\. \(2020\)\. A Book\./.test(r.stdout) && /Slide 4[^]*End/.test(r.stdout));
+ok('warns unknown + unused source', /unknown source "nope"/.test(run('check', path.join(tmp, 'cite.json')).stderr) && /source "b" is never cited/.test(run('check', path.join(tmp, 'cite.json')).stderr));
+const im = require('../bin/images');
+ok('toSource keeps credit fields', im.toSource({ author: 'X', title: 'T', page: 'https://p', license: 'CC BY 2.0', provider: 'flickr' }).publisher === 'Flickr');
 process.exit(0);

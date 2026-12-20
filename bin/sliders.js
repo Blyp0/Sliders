@@ -3,26 +3,33 @@
 // Uses the same code as the editor (via headless Chrome), so output is identical to the app.
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..');
+const images = require('./images');
 const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml' };
 const HELP = `sliders <command> <input> [options]
 
 Commands
-  build    <spec.json|deck.sliders.json|deck.pptx> -o <out>   write .pptx .pdf .html .sliders.json (repeatable -o)
+  build    <spec.json|deck.sliders.json|deck.pptx> -o <out>   write .pptx .pdf .html .sliders.json (repeatable -o);
+                                                            add --sheet f.png to also write a contact sheet (build + check + preview in one go)
   check    <input>                                          lint only; exit 1 if any error-level issue
   outline  <input>                                          text outline with positions of every element
   render   <input> --png <dir> [--scale 2] [--sheet f.png]  PNG per slide, optional contact sheet
   schema                                                    allowed layouts, themes, shapes, charts, animations
+  images   "<query>" [-n 5] [--orientation wide|tall|square] [--dir assets]
+                                                            find free, openly licensed photos; downloads them and prints
+                                                            JSON with file path, author, licence and a ready "source" entry
 Options
   --no-fit      do not auto-shrink overflowing text
   --json        machine-readable output (build/check)
   --chrome <p>  Chrome binary (or env CHROME)
-Spec reference: docs/SPEC.md   Image "src" may be a file path, http(s) URL, or data: URL.`;
+Spec reference: docs/SPEC.md
+Image "src" may be a file path, http(s) URL, data: URL, or "search:<query>" (auto-picks a free photo and cites it).`;
 
 function args(argv) {
   const a = { _: [], o: [] };
   for (let i = 0; i < argv.length; i++) {
     const v = argv[i];
     if (v === '-o' || v === '--out') a.o.push(argv[++i]);
+    else if (v === '-n') a.n = argv[++i];
     else if (v.startsWith('--')) { const k = v.slice(2); if (['no-fit', 'json'].includes(k)) a[k] = true; else a[k] = argv[++i]; }
     else a._.push(v);
   }
@@ -36,10 +43,24 @@ const chromePath = (a) => {
 };
 
 async function resolveImages(spec, base) {
+  const used = new Set();
+  spec.sources = spec.sources || {};
   for (const s of spec.slides || []) for (const e of s.elements || []) {
     if (e.type !== 'image' || typeof e.src !== 'string' || e.src.startsWith('data:')) continue;
     let buf, ext;
-    if (/^https?:/i.test(e.src)) {
+    const q = /^search:(.+)$/i.exec(e.src);
+    if (q) {
+      const hits = await images.search(q[1].trim(), { n: 5, orientation: e.orientation });
+      const hit = hits.find((h) => !used.has(h.url));
+      if (!hit) throw new Error(`image search "${q[1].trim()}": no free image found; try other words`);
+      used.add(hit.url);
+      ({ buf, ext } = await images.fetchImage(hit));
+      let key = 'img-' + images.slug(q[1]); for (let i = 2; spec.sources[key]; i++) key = `img-${images.slug(q[1])}-${i}`;
+      spec.sources[key] = images.toSource(hit);
+      e.cite = [...(e.cite || []), key];
+      if (!e.alt) e.alt = hit.title;
+      console.error(`image "${q[1].trim()}": ${hit.title} by ${hit.author || 'unknown'} (${hit.license}, ${hit.provider})`);
+    } else if (/^https?:/i.test(e.src)) {
       const r = await fetch(e.src);
       if (!r.ok) throw new Error(`image ${e.src}: HTTP ${r.status}`);
       buf = Buffer.from(await r.arrayBuffer());
@@ -49,9 +70,11 @@ async function resolveImages(spec, base) {
       const f = path.resolve(base, e.src);
       buf = fs.readFileSync(f); ext = path.extname(f).slice(1).toLowerCase();
     }
-    if (!MIME[ext]) throw new Error(`image ${e.src}: unsupported type "${ext}" (png, jpg, gif, webp, svg)`);
+    if (ext === 'jpeg') ext = 'jpg';
+    const mime = MIME[ext] || MIME[ext === 'jpg' ? 'jpeg' : ext];
+    if (!mime) throw new Error(`image ${e.src}: unsupported type "${ext}" (png, jpg, gif, webp, svg)`);
     if (buf.length > 15e6) throw new Error(`image ${e.src}: larger than 15 MB`);
-    e.src = `data:${MIME[ext]};base64,${buf.toString('base64')}`;
+    e.src = `data:${mime};base64,${buf.toString('base64')}`;
   }
 }
 
@@ -132,6 +155,21 @@ function report(res, a) {
   const a = args(process.argv.slice(2)), cmd = a._[0];
   if (!cmd || cmd === 'help' || cmd === '--help') return console.log(HELP);
   if (cmd === 'schema') { const { page, browser } = await open(a); console.log(JSON.stringify(await page.evaluate(() => S.spec.schema), null, 2)); return browser.close(); }
+  if (cmd === 'images') {
+    const query = a._.slice(1).join(' ');
+    if (!query) { console.error(HELP); process.exit(2); }
+    try {
+      const n = Math.min(12, +a.n || 5), dir = path.resolve(a.dir || 'assets'), hits = await images.search(query, { n, orientation: a.orientation });
+      if (!hits.length) throw new Error(`no free images for "${query}"; try other words`);
+      const out = [];
+      for (const [i, h] of hits.entries()) {
+        try { out.push({ file: await images.download(h, dir, `${images.slug(query)}-${i + 1}`), title: h.title, author: h.author, license: h.license, width: h.width, height: h.height, page: h.page, source: images.toSource(h) }); }
+        catch (e) { console.error('skipped:', e.message); }
+      }
+      console.log(JSON.stringify(out, null, 2));
+    } catch (e) { console.error('error:', e.message); process.exit(2); }
+    process.exit(0);
+  }
   const input = a._[1];
   if (!input) { console.error(HELP); process.exit(2); }
   const { browser, page } = await open(a);
@@ -141,7 +179,7 @@ function report(res, a) {
     if (cmd === 'outline') console.log(await page.evaluate(() => S.spec.outline(S.ed.doc)));
     else if (cmd === 'check' || cmd === 'build' || cmd === 'render') {
       if (cmd === 'build') { if (!a.o.length) throw new Error('build needs -o <output file>'); for (const o of a.o) { await exportTo(page, path.resolve(o)); console.error('wrote', o); } }
-      if (cmd === 'render') { if (!a.png && !a.sheet) throw new Error('render needs --png <dir> and/or --sheet <file>'); const files = await renderPngs(page, path.resolve(a.png || path.join(path.dirname(path.resolve(a.sheet)), 'slides')), a); files.forEach((f) => console.error('wrote', f)); if (a.sheet) console.error('wrote', a.sheet); }
+      if (cmd === 'render' || (cmd === 'build' && a.sheet)) { if (!a.png && !a.sheet) throw new Error('render needs --png <dir> and/or --sheet <file>'); const files = await renderPngs(page, path.resolve(a.png || path.join(path.dirname(path.resolve(a.sheet)), 'slides')), a); files.forEach((f) => console.error('wrote', f)); if (a.sheet) console.error('wrote', a.sheet); }
       report(res, a);
       if (a.json) console.log(JSON.stringify(res, null, 2));
       if (res.issues.some((i) => i.severity === 'error')) code = 1;
